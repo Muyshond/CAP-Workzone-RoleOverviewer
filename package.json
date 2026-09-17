@@ -1,0 +1,46 @@
+{
+  "name": "workzone-role-overviewer",
+  "version": "1.0.0",
+  "description": "A simple CAP project.",
+  "dependencies": {
+    "@sap-cloud-sdk/http-client": "^4.4.0",
+    "@sap/cds": "^9",
+    "@sap/xssec": "^4",
+    "adm-zip": "^0.5.16",
+    "express": "^4",
+    "xlsx": "^0.18.5"
+  },
+  "devDependencies": {
+    "@cap-js/sqlite": "^2",
+    "@sap/cds-dk": "^9",
+    "cds-plugin-ui5": "^0.13.0",
+    "mbt": "^1.2.29",
+    "rimraf": "^5.0.5"
+  },
+  "scripts": {
+    "start": "cds-serve",
+    "watch-overview-workzone": "cds watch --open be.nmbs.overviewworkzone/index.html?sap-ui-xx-viewCache=false --livereload false",
+    "undeploy": "cf undeploy workzone-role-overviewer --delete-services --delete-service-keys --delete-service-brokers",
+    "build": "rimraf resources mta_archives && mbt build --mtar archive",
+    "deploy": "cf deploy mta_archives/archive.mtar --retries 1"
+  },
+  "private": true,
+  "cds": {
+    "requires": {
+      "[production]": {
+        "auth": "xsuaa"
+      },
+      "destinations": true,
+      "html5-repo": true,
+      "workzone-api": {
+        "kind": "rest",
+        "credentials": {
+          "destination": "workzone-api"
+        }
+      }
+    }
+  },
+  "workspaces": [
+    "app/*"
+  ]
+}

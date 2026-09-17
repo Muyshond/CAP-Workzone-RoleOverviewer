@@ -1,0 +1,137 @@
+_schema-version: 3.3.0
+ID: workzone-role-overviewer
+description: A simple CAP project.
+version: 1.0.0
+
+modules:
+  - name: workzone-role-overviewer-srv
+    type: nodejs
+    path: gen/srv
+    requires:
+      - name: workzone-role-overviewer-auth
+      - name: workzone-role-overviewer-destination
+      - name: workzone-role-overviewer-connectivity
+    provides:
+      - name: srv-api
+        properties:
+          srv-url: ${default-url}
+    parameters:
+      memory: 1024M       
+      disk-quota: 1024M  
+    build-parameters:
+      builder: npm-ci
+
+  - name: benmbsoverviewworkzone
+    type: html5
+    path: app/overview-workzone
+    build-parameters:
+      build-result: dist
+      builder: custom
+      commands:
+        - npm install
+        - npm run build:cf 
+      supported-platforms: []
+
+  - name: workzone-role-overviewer-app-content
+    type: com.sap.application.content
+    path: .
+    requires:
+      - name: workzone-role-overviewer-html5-repo-host
+        parameters:
+          content-target: true
+    build-parameters:
+      build-result: resources
+      requires:
+        - artifacts:
+            - benmbsoverviewworkzone.zip
+          name: benmbsoverviewworkzone
+          target-path: resources/
+
+  - name: workzone-role-overviewer-destination-content
+    type: com.sap.application.content
+    requires:
+      - name: workzone-role-overviewer-destination
+        parameters:
+          content-target: true
+      - name: workzone-role-overviewer-html5-repo-host
+        parameters:
+          service-key:
+            name: workzone-role-overviewer-html5-key
+      - name: workzone-role-overviewer-auth
+        parameters:
+          service-key:
+            name: workzone-role-overviewer-auth-key
+    parameters:
+      content:
+        instance:
+          destinations:
+            - Name: workzone_overview_repo_host
+              ServiceInstanceName: workzone-role-overviewer-html5-host
+              ServiceKeyName: workzone-role-overviewer-html5-key
+              sap.cloud.service: workzone.overview
+            - Authentication: OAuth2UserTokenExchange
+              Name: workzone_overview_auth
+              ServiceInstanceName: workzone-role-overviewer-auth
+              ServiceKeyName: workzone-role-overviewer-auth-key
+              sap.cloud.service: workzone.overview
+          existing_destinations_policy: update
+    build-parameters:
+      no-source: true
+
+resources:
+  - name: workzone-role-overviewer-auth
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: xsuaa
+      service-plan: application
+      path: ./xs-security.json
+
+  - name: workzone-role-overviewer-destination
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: destination
+      service-plan: lite
+      config:
+        HTML5Runtime_enabled: true
+        init_data:
+          instance:
+            destinations:
+              - Name: ui5
+                URL: https://ui5.sap.com
+                ProxyType: Internet
+                Type: HTTP
+                Authentication: NoAuthentication
+              - Name: workzone-srv-api
+                URL: ~{srv-api/srv-url}
+                ProxyType: Internet
+                Type: HTTP
+                Authentication: NoAuthentication
+                HTML5.DynamicDestination: true
+                HTML5.ForwardAuthToken: true
+            existing_destinations_policy: update
+    requires:
+      - name: srv-api
+
+  - name: workzone-role-overviewer-connectivity
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: connectivity
+      service-plan: lite
+
+  - name: workzone-role-overviewer-html5-repo-host
+    type: org.cloudfoundry.managed-service
+    parameters:
+      service: html5-apps-repo
+      service-name: workzone-role-overviewer-html5-host
+      service-plan: app-host
+
+parameters:
+  deploy_mode: html5-repo
+  enable-parallel-deployments: true
+
+build-parameters:
+  before-all:
+    - builder: custom
+      commands:
+        - npm ci
+        - npx cds build --production

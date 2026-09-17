@@ -1,0 +1,279 @@
+<mvc:View controllerName="be.nmbs.overviewworkzone.controller.overview"
+    xmlns="sap.m"
+    xmlns:mvc="sap.ui.core.mvc"
+    xmlns:core="sap.ui.core"
+    xmlns:table="sap.ui.table"
+    displayBlock="true">
+
+    <Page title="{i18n>pageTitle}" class="sapUiResponsiveContentPadding">
+        <content>
+            <VBox>
+
+                <Panel
+                    backgroundDesign="Solid"
+                    style="border:1px solid #d1e4fa;border-radius:8px;background:linear-gradient(135deg,#e8f2ff 0%,#f0f7ff 100%);margin-bottom:0.75rem;">
+                    <content>
+                        <HBox
+                            alignItems="Center"
+                            justifyContent="Start"
+                            class="sapUiSmallMargin">
+
+                            <core:Icon
+                                src="sap-icon://world"
+                                color="#0070F2"
+                                size="1.5rem"
+                                class="sapUiSmallMarginEnd"/>
+                            <VBox class="sapUiSmallMarginEnd" justifyContent="Center">
+                                <Title text="{i18n>environmentPanelTitle}" level="H5" style="color:#0057b8;"/>
+                            </VBox>
+
+                            <VBox style="width:1px;height:2.5rem;background:#c5d9f0;margin:0 1.5rem;"/>
+
+                            <Label text="{i18n>environmentLabel}" class="sapUiTinyMarginEnd" style="font-weight:600;color:#32363A;"/>
+                            <Select
+                                id="environmentSelect"
+                                width="110px"
+                                class="sapUiSmallMarginEnd"
+                                selectedKey="dev">
+                                <items>
+                                    <core:Item key="dev" text="DEV"/>
+                                    <core:Item key="acc" text="ACC"/>
+                                    <core:Item key="prd" text="PRD"/>
+                                </items>
+                            </Select>
+
+                            <Label text="{i18n>siteIdLabel}" class="sapUiTinyMarginEnd" style="font-weight:600;color:#32363A;"/>
+                            <Input
+                                id="siteIdInput"
+                                placeholder="{i18n>siteIdPlaceholder}"
+                                value="1af031d9-9029-49a0-9ab5-f880ce5118bb"
+                                width="24rem"
+                                class="sapUiSmallMarginEnd"
+                                submit=".onLoad"/>
+
+                            <Button
+                                text="{i18n>loadButton}"
+                                icon="sap-icon://synchronize"
+                                type="Emphasized"
+                                press=".onLoad"/>
+                        </HBox>
+                        <HBox >
+                            <Label text="{i18n>environmentHint}" class="sapUiTinyMarginEnd" style="font-weight:600;color:#32363A;"/>
+                        </HBox>
+                        <HBox  >
+                            <FormattedText id="siteIdHints" class="sapUiTinyMargin" htmlText="
+                                &lt;span style='font-size:0.85rem;font-weight:600;color:#5a7fa8;'&gt;{i18n>knownSiteIdsTitle}:&lt;/span&gt;&lt;br/&gt;
+                                &lt;span style='font-size:0.85rem;color:#32363A;'&gt;DEV: 1af031d9-9029-49a0-9ab5-f880ce5118bb&lt;/span&gt;&lt;br/&gt;
+                                &lt;span style='font-size:0.85rem;color:#32363A;'&gt;ACC: —&lt;/span&gt;&lt;br/&gt;
+                                &lt;span style='font-size:0.85rem;color:#32363A;'&gt;PRD: —&lt;/span&gt;
+                            "/>
+                        </HBox>
+                    </content>
+                </Panel>
+
+<VBox height="1rem" />
+
+                <Panel
+                    backgroundDesign="Solid"
+                    style="border:1px solid #e4e4e4;border-radius:8px;margin-top:0.75rem;">
+                    <content>
+                        <VBox>
+
+                            <Panel headerText="{i18n>statisticsTitle}" style="border:none;border-bottom:1px solid #e4e4e4;border-radius:0;">
+                                <content>
+                                    <HBox justifyContent="SpaceBetween" class="sapUiSmallMargin">
+                                        <VBox class="sapUiSmallMarginEnd" width="24%">
+                                            <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                                <core:Icon src="sap-icon://role" color="#000000" size="2rem" class="sapUiTinyMarginEnd"/>
+                                                <VBox>
+                                                    <Text text="{i18n>statRoles}" class="sapUiTinyText"/>
+                                                    <Title text="{/statistics/totalRoles}" level="H2"/>
+                                                </VBox>
+                                            </HBox>
+                                        </VBox>
+                                        <VBox class="sapUiSmallMarginEnd" width="24%">
+                                            <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                                <core:Icon src="sap-icon://home" color="#0070F2" size="2rem" class="sapUiTinyMarginEnd"/>
+                                                <VBox>
+                                                    <Text text="{i18n>statSpaces}" class="sapUiTinyText"/>
+                                                    <Title text="{/statistics/totalSpaces}" level="H2"/>
+                                                </VBox>
+                                            </HBox>
+                                        </VBox>
+                                        <VBox class="sapUiSmallMarginEnd" width="24%">
+                                            <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                                <core:Icon src="sap-icon://document" color="#6C6C6C" size="2rem" class="sapUiTinyMarginEnd"/>
+                                                <VBox>
+                                                    <Text text="{i18n>statPages}" class="sapUiTinyText"/>
+                                                    <Title text="{/statistics/totalPages}" level="H2"/>
+                                                </VBox>
+                                            </HBox>
+                                        </VBox>
+                                        <VBox width="24%">
+                                            <HBox alignItems="Center" class="sapUiTinyMarginBottom">
+                                                <core:Icon src="sap-icon://product" color="#32363A" size="2rem" class="sapUiTinyMarginEnd"/>
+                                                <VBox>
+                                                    <Text text="{i18n>statApps}" class="sapUiTinyText"/>
+                                                    <Title text="{/statistics/totalApps}" level="H2"/>
+                                                </VBox>
+                                            </HBox>
+                                        </VBox>
+                                    </HBox>
+                                </content>
+                            </Panel>
+
+                            <!-- Tree table -->
+                            <table:TreeTable
+                                id="roleTree"
+                                rows="{
+                                    path: '/roles',
+                                    parameters: {
+                                        arrayNames: ['children']
+                                    }
+                                }"
+                                selectionMode="None"
+                                enableColumnReordering="false"
+                                visibleRowCount="15"
+                                width="100%"
+                                alternateRowColors="true">
+
+                                <table:extension>
+                                    <SearchField
+                                        id="searchField"
+                                        placeholder="{i18n>searchPlaceholder}"
+                                        search=".onSearch"
+                                        liveChange=".onSearch"
+                                        width="40%"
+                                        showRefreshButton="true"/>
+                                    <OverflowToolbar>
+                                        <Title text="{i18n>hierarchyTitle}" level="H3"/>
+                                        <ToolbarSpacer/>
+                                        <Button
+                                            id="exportBtn"
+                                            text="{i18n>exportButton}"
+                                            icon="sap-icon://download"
+                                            type="Emphasized"
+                                            press=".onExportToExcel"
+                                            tooltip="{i18n>exportButtonTooltip}"/>
+                                    </OverflowToolbar>
+                                </table:extension>
+
+                                <table:columns>
+
+                                    <table:Column width="30%" sortProperty="title" filterProperty="title">
+                                        <Label text="{i18n>colName}" design="Bold"/>
+                                        <table:template>
+                                            <HBox alignItems="Center" class="{= ${highlighted} ? 'highlightedRow' : '' }">
+                                                <core:Icon
+                                                    src="{= ${type} === 'role'  ? 'sap-icon://role'     :
+                                                           ${type} === 'space' ? 'sap-icon://home'     :
+                                                           ${type} === 'page'  ? 'sap-icon://document' :
+                                                           'sap-icon://product' }"
+                                                    color="{= ${type} === 'role'  ? '#000000' :
+                                                              ${type} === 'space' ? '#0070F2' :
+                                                              ${type} === 'page'  ? '#6C6C6C' :
+                                                              '#32363A' }"
+                                                    size="1.2rem"
+                                                    class="sapUiTinyMarginEnd"/>
+                                                <FormattedText
+                                                    htmlText="{
+                                                        parts: ['title', '/_searchQuery'],
+                                                        formatter: '.formatHighlight'
+                                                    }"
+                                                    width="100%"/>
+                                            </HBox>
+                                        </table:template>
+                                    </table:Column>
+
+                                    <table:Column width="25%" sortProperty="id" filterProperty="id">
+                                        <Label text="{i18n>colId}" design="Bold"/>
+                                        <table:template>
+                                            <FormattedText
+                                                htmlText="{
+                                                    parts: ['id', '/_searchQuery'],
+                                                    formatter: '.formatHighlight'
+                                                }"
+                                                width="100%"/>
+                                        </table:template>
+                                    </table:Column>
+
+                                    <table:Column width="8%" hAlign="Center" sortProperty="type" filterProperty="type">
+                                        <Label text="{i18n>colType}" design="Bold"/>
+                                        <table:template>
+                                            <ObjectStatus
+                                                text="{type}"
+                                                state="{= ${type} === 'role'  ? 'None'        :
+                                                         ${type} === 'space' ? 'Information' :
+                                                         ${type} === 'page'  ? 'Warning'     :
+                                                         'Success' }"
+                                                icon="{= ${type} === 'role'  ? 'sap-icon://role'     :
+                                                        ${type} === 'space' ? 'sap-icon://home'     :
+                                                        ${type} === 'page'  ? 'sap-icon://document' :
+                                                        'sap-icon://product' }"/>
+                                        </table:template>
+                                    </table:Column>
+
+                                    <table:Column width="7%" hAlign="Center" sortProperty="spaceCount">
+                                        <Label text="{i18n>colSpaces}" design="Bold"/>
+                                        <table:template>
+                                            <ObjectNumber
+                                                number="{spaceCount}"
+                                                visible="{= ${type} === 'role' }"
+                                                emphasized="true"
+                                                state="{= ${spaceCount} > 0 ? 'Information' : 'None' }"/>
+                                        </table:template>
+                                    </table:Column>
+
+                                    <table:Column width="7%" hAlign="Center" sortProperty="pageCount">
+                                        <Label text="{i18n>colPages}" design="Bold"/>
+                                        <table:template>
+                                            <ObjectNumber
+                                                number="{= ${type} === 'role' ? ${totalPages} : ${pageCount} }"
+                                                visible="{= ${type} === 'role' || ${type} === 'space' }"
+                                                emphasized="true"
+                                                state="{= (${totalPages} || ${pageCount}) > 0 ? 'Warning' : 'None' }"/>
+                                        </table:template>
+                                    </table:Column>
+
+                                    <table:Column width="7%" hAlign="Center" sortProperty="appCount">
+                                        <Label text="{i18n>colApps}" design="Bold"/>
+                                        <table:template>
+                                            <ObjectNumber
+                                                number="{= ${type} === 'role' ? ${totalApps} : ${appCount} }"
+                                                visible="{= ${type} !== 'app' }"
+                                                emphasized="true"
+                                                state="{= (${totalApps} || ${appCount}) > 0 ? 'Success' : 'None' }"/>
+                                        </table:template>
+                                    </table:Column>
+
+                                    <table:Column sortProperty="providerId" filterProperty="providerId">
+                                        <Label text="{i18n>colProvider}" design="Bold"/>
+                                        <table:template>
+                                            <HBox visible="{= ${type} === 'role' }" alignItems="Center">
+                                                <core:Icon
+                                                    src="sap-icon://supplier"
+                                                    size="1rem"
+                                                    color="#5E696E"
+                                                    class="sapUiTinyMarginEnd"
+                                                    visible="{= !!${providerId} }"/>
+                                                <FormattedText
+                                                    htmlText="{
+                                                        parts: ['providerId', '/_searchQuery'],
+                                                        formatter: '.formatProviderHighlight'
+                                                    }"
+                                                    width="100%"/>
+                                            </HBox>
+                                        </table:template>
+                                    </table:Column>
+
+                                </table:columns>
+                            </table:TreeTable>
+
+                        </VBox>
+                    </content>
+                </Panel>
+
+            </VBox>
+        </content>
+    </Page>
+</mvc:View>
