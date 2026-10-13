@@ -108,6 +108,7 @@ resources:
                 Authentication: NoAuthentication
                 HTML5.DynamicDestination: true
                 HTML5.ForwardAuthToken: true
+                HTML5.Timeout: 120000
             existing_destinations_policy: update
     requires:
       - name: srv-api

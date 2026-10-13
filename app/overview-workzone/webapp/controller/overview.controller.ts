@@ -15,6 +15,7 @@ export default class overview extends Controller {
     private _sCurrentQuery: string = "";
     private _aOriginalRoles: any[] = [];
     private _aOriginalCatalogs: any[] = [];
+    private _bLoading: boolean = false;
 
     public onInit(): void {
         this.getView()?.addEventDelegate({
@@ -31,12 +32,16 @@ export default class overview extends Controller {
         const oView = this.getView();
         if (!oView) return;
 
+        // Laden duurt ~30s; een tweede call (dubbele onBeforeShow of klik) zou alles opnieuw doen
+        if (this._bLoading) return;
+
         const oModel = this.getOwnerComponent()?.getModel() as ODataModel;
         if (!oModel) { console.error("OData v4 model niet gevonden."); return; }
 
         const isLocal = ["localhost", "port", "4004"].some(s => window.location.hostname.includes(s));
         const oTable = this.byId("roleTree") as TreeTable;
 
+        this._bLoading = true;
         oTable?.setBusy(true);
         try {
             let oBinding;
@@ -81,6 +86,7 @@ export default class overview extends Controller {
                 MessageBox.error(this._text("msgLoadFailed", [error.message || "Server Error"]));
             }
         } finally {
+            this._bLoading = false;
             oTable?.setBusy(false);
         }
     }
