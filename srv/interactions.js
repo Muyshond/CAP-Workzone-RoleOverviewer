@@ -67,20 +67,19 @@ module.exports = cds.service.impl(async function () {
             console.log(`\n=== Workzone ophalen: env="${env}", siteId="${siteId}" ===`);
             const workzoneDest = await getDestinationWithRetry(`workzone-api-${env}`);
 
-            console.log('Stap 1: zip export ophalen...');
-            const zipResp = await executeHttpRequest(workzoneDest, {
-                method: 'GET',
-                url: `/cdm_export_service/v1/export/site(siteID='${siteId}')`,
-                responseType: 'arraybuffer'
-            });
+            console.log('Zip export + S4HANA CDM (rollen, app-titels, catalogs) parallel ophalen...');
+            const [zipResp, { roleMap: providerRoleMap, appTitleMap, catalogs: providerCatalogs }] = await Promise.all([
+                executeHttpRequest(workzoneDest, {
+                    method: 'GET',
+                    url: `/cdm_export_service/v1/export/site(siteID='${siteId}')`,
+                    responseType: 'arraybuffer'
+                }),
+                fetchAllProviderRoles()
+            ]);
             const zipBuffer = Buffer.from(zipResp.data);
-            console.log(`  ✓ ${(zipBuffer.length / 1024).toFixed(0)} KB`);
+            console.log(`zip export: ${(zipBuffer.length / 1024).toFixed(0)} KB`);
 
-            // GET S4HANA ROLES
-            console.log('S4HANA CDM ophalen voor backend rollen + app-titels...');
-            const { roleMap: providerRoleMap, appTitleMap } = await fetchAllProviderRoles();
-
-            return new WorkzoneAnalyzer().analyzeFromBuffer(zipBuffer, providerRoleMap, appTitleMap);
+            return new WorkzoneAnalyzer().analyzeFromBuffer(zipBuffer, providerRoleMap, appTitleMap, providerCatalogs);
 
         } catch (err) {
             console.error('getWorkzoneData fout:', err.message);
@@ -94,6 +93,7 @@ module.exports = cds.service.impl(async function () {
 async function fetchAllProviderRoles() {
     const roleMap = {};
     const globalAppTitleMap = {};
+    const catalogs = [];
 
     // Groepeer providers per destination om dubbele calls te vermijden
     const destGroups = {};
@@ -107,8 +107,7 @@ async function fetchAllProviderRoles() {
                 console.log(`  → Destination "${destName}"  (providers: ${providers.join(', ')})`);
                 const dest = await getDestinationWithRetry(destName);
 
-                // Roles en businessapps parallel ophalen
-                const [rolesResp, appsResp] = await Promise.all([
+                const [rolesResp, appsResp, catalogsResp] = await Promise.all([
                     executeHttpRequest(dest, {
                         method: 'GET',
                         url: cfg.cdmPath,
@@ -120,7 +119,16 @@ async function fetchAllProviderRoles() {
                         url: cfg.cdmPath,
                         params: { entityType: 'businessapp' },
                         headers: { 'Accept': 'application/json' }
-                    }).catch(() => null)
+                    }).catch(() => null),
+                    executeHttpRequest(dest, {
+                        method: 'GET',
+                        url: cfg.cdmPath,
+                        params: { entityType: 'catalog' },
+                        headers: { 'Accept': 'application/json' }
+                    }).catch(err => {
+                        console.warn(`    ⚠ catalogs voor ${destName} niet opgehaald: ${err.message}`);
+                        return null;
+                    })
                 ]);
 
                 // App-titel map opbouwen uit texts[] — identification.title is altijd {{title}}
@@ -144,14 +152,25 @@ async function fetchAllProviderRoles() {
                     console.log(`    ✓ ${roles.length} rollen voor ${providerId}  (prefix: "${wzPrefix(providerId)}")`);
                 }
 
+                if (catalogsResp) {
+                    const parsed = parseCdmCatalogs(catalogsResp.data, providers[0], localAppTitleMap);
+                    catalogs.push(...parsed);
+                    console.log(`    ✓ ${parsed.length} catalogs voor ${providers.join('/')}`);
+                    if (parsed.length === 0) {
+                        // Vorm van de response loggen zodat we de parser kunnen aanpassen
+                        const sample = normalizeCdmEntities(catalogsResp.data)[0] ?? catalogsResp.data;
+                        console.log(`    ℹ catalog response (eerste entiteit, ingekort): ${JSON.stringify(sample)?.slice(0, 1000)}`);
+                    }
+                }
+
             } catch (err) {
                 console.warn(`    ✗ ${destName} mislukt: ${err.message}`);
             }
         })
     );
 
-    console.log(`  Totaal in roleMap: ${Object.keys(roleMap).length}`);
-    return { roleMap, appTitleMap: globalAppTitleMap };
+    console.log(`  Totaal in roleMap: ${Object.keys(roleMap).length}, catalogs: ${catalogs.length}`);
+    return { roleMap, appTitleMap: globalAppTitleMap, catalogs };
 }
 
 // Normaliseer CDM response naar array van entiteiten
@@ -231,6 +250,53 @@ function parseCdmRoles(data, providerId, appTitleMap = {}) {
 }
 
 
+// Catalogs uit de S4/GBX CDM API → zelfde boomstructuur als de BTP catalogs (catalog → apps).
+// Apps kunnen in payload.viz / payload.apps (CDM v3) of relations.viz (Workzone formaat) staan.
+function parseCdmCatalogs(data, providerId, appTitleMap = {}) {
+    const prefix = wzPrefix(providerId);
+
+    return normalizeCdmEntities(data)
+        .filter(e => {
+            const type = e?.identification?.entityType || e?.cdm?.identification?.entityType;
+            return !type || type === 'catalog';
+        })
+        .map(e => {
+            const ident   = e?.identification || e?.cdm?.identification || {};
+            const payload = e?.payload        || e?.cdm?.payload        || {};
+            const id = ident.id;
+            if (!id) return null;
+
+            const rawApps = [
+                ...(payload.viz || []),
+                ...(payload.apps || []),
+                ...(e?.relations?.viz || e?.cdm?.relations?.viz || []).map(r => r?.target)
+            ];
+            const seen = new Set();
+            const children = rawApps
+                .map(a => typeof a === 'string' ? a : (a?.appId || a?.id || a?.vizId))
+                .filter(appId => appId && !seen.has(appId) && seen.add(appId))
+                .map(appId => ({
+                    id: appId, type: 'app',
+                    title: appTitleMap[appId] || appId,
+                    fullId: appId,
+                    providerId
+                }));
+
+            const texts = e?.texts || e?.cdm?.texts;
+            return {
+                id: prefix + id, type: 'catalog',
+                title: resolveTextsTitle(texts) || resolveCdmPlaceholderTitle({ texts, identification: ident }) || id,
+                description: '',
+                fullId: prefix + id,
+                providerId,
+                appCount: children.length,
+                children
+            };
+        })
+        .filter(Boolean);
+}
+
+
 class WorkzoneAnalyzer {
 
     constructor() {
@@ -241,9 +307,9 @@ class WorkzoneAnalyzer {
         };
     }
 
-    analyzeFromBuffer(zipBuffer, providerRoleMap, appTitleMap = {}) {
+    analyzeFromBuffer(zipBuffer, providerRoleMap, appTitleMap = {}, providerCatalogs = []) {
         this.loadDataFromFiles(this.extractZip(zipBuffer));
-        return this.generateUI5Hierarchy(providerRoleMap, appTitleMap);
+        return this.generateUI5Hierarchy(providerRoleMap, appTitleMap, providerCatalogs);
     }
 
     extractZip(zipBuffer) {
@@ -308,7 +374,7 @@ class WorkzoneAnalyzer {
         }
     }
 
-    generateUI5Hierarchy(providerRoleMap, appTitleMap = {}) {
+    generateUI5Hierarchy(providerRoleMap, appTitleMap = {}, providerCatalogs = []) {
 
         // Lokale BTP app titels uit ZIP data
         const localAppTitleMap = {};
@@ -484,10 +550,14 @@ class WorkzoneAnalyzer {
                 title: cat.cdm?.texts?.['cdm|identification|title']?.value?.[''] || catId,
                 description: cat.cdm?.texts?.['cdm|identification|description']?.value?.[''] || '',
                 fullId: catId,
+                providerId: 'Local',
                 appCount: children.length,
                 children
             };
         }).filter(Boolean);
+
+        // Catalogs uit S4/GBX (CDM API) onder de BTP catalogs
+        catalogsHierarchy.push(...providerCatalogs);
 
         if (enriched + notEnriched > 0) {
             console.log(`Backend rollen: ${enriched} met apps van S4HANA, ${notEnriched} zonder (Content Package of onbereikbaar)`);

@@ -217,7 +217,7 @@
                                     <table:Column width="15%" sortProperty="providerId" filterProperty="providerId">
                                         <Label text="{i18n>colProvider}" design="Bold"/>
                                         <table:template>
-                                            <HBox visible="{= ${type} === 'role' || ${type} === 'app' }" alignItems="Center">
+                                            <HBox visible="{= ${type} === 'role' || ${type} === 'app' || ${type} === 'catalog' }" alignItems="Center">
                                                 <core:Icon
                                                     src="sap-icon://supplier"
                                                     size="1rem"
