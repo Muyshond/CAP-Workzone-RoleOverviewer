@@ -1,4 +1,4 @@
-<mvc:View controllerName="be.nmbs.overviewworkzone.controller.overview"
+<mvc:View xmlns:tnt="sap.tnt" controllerName="be.nmbs.overviewworkzone.controller.overview"
     xmlns="sap.m"
     xmlns:mvc="sap.ui.core.mvc"
     xmlns:core="sap.ui.core"
@@ -57,7 +57,10 @@
                                 text="{i18n>loadButton}"
                                 icon="sap-icon://synchronize"
                                 type="Emphasized"
-                                press=".onLoad"/>
+                                press=".onLoad"
+                                enabled="false"
+                                id="loadbutton"
+                                />
                         </HBox>
                         <!-- <HBox >
                             <Label text="{i18n>environmentHint}" class="sapUiTinyMarginEnd" style="font-weight:600;color:#32363A;"/>
@@ -71,8 +74,10 @@
                         </HBox> -->
                     </content>
                 </Panel>
-
 <VBox height="1rem" />
+                <VBox>
+                    <tnt:InfoLabel icon="sap-icon://message-warning" colorScheme="1" text="S4 and GB catalogs are only collected from DEV environments!"/>
+                </VBox>
 
                 <VBox renderType="Bare" class="overviewCard">
                     <layoutData>
