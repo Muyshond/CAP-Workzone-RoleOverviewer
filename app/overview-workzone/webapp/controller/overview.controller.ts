@@ -6,6 +6,7 @@ import ResourceModel from "sap/ui/model/resource/ResourceModel";
 import TreeTable from "sap/ui/table/TreeTable";
 import Select from "sap/m/Select";
 import Input from "sap/m/Input";
+import Button from "sap/m/Button";
 
 /**
  * @namespace be.nmbs.overviewworkzone.controller
@@ -22,7 +23,8 @@ export default class overview extends Controller {
             onBeforeShow: () => {
                 // Even wachten na het tonen van de view zodat de OData-model/destination
                 // setup zeker klaar is voor de automatische eerste load.
-                setTimeout(() => this._loadData(), 2000);
+                const button = this.getView().byId("loadbutton") as Button;
+                setTimeout(() => button.setEnabled(true), 2000);
             }
         });
     }
@@ -41,8 +43,11 @@ export default class overview extends Controller {
         const isLocal = ["localhost", "port", "4004"].some(s => window.location.hostname.includes(s));
         const oTable = this.byId("roleTree") as TreeTable;
 
+        const oLoadButton = this.byId("loadbutton") as Button;
+
         this._bLoading = true;
         oTable?.setBusy(true);
+        oLoadButton?.setEnabled(false);
         try {
             let oBinding;
 
@@ -88,6 +93,7 @@ export default class overview extends Controller {
         } finally {
             this._bLoading = false;
             oTable?.setBusy(false);
+            oLoadButton?.setEnabled(true);
         }
     }
 
