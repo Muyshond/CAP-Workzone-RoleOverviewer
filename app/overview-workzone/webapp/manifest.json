@@ -34,7 +34,7 @@
     "technology": "UI5",
     "icons": {
       "icon": "",
-      "favIcon": "",
+      "favIcon": "icon/logo.png",
       "phone": "",
       "phone@2": "",
       "tablet": "",
