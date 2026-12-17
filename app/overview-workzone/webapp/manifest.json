@@ -52,8 +52,11 @@
       "minUI5Version": "1.144.1",
       "libs": {
         "sap.m": {},
+        "sap.f": {},
         "sap.tnt": {},
-        "sap.ui.core": {}
+        "sap.ui.core": {},
+        "sap.ui.layout": {},
+        "sap.ui.table": {}
       }
     },
     "contentDensities": {

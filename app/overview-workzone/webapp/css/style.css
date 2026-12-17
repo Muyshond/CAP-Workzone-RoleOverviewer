@@ -1,8 +1,36 @@
-/* Enter your custom styles here */
-.overviewCard {
-    border: 1px solid #e4e4e4;
-    border-radius: 8px;
-    margin-top: 0.75rem;
-    overflow: hidden;
+/* Layout in de stijl van de SAP "My Inbox" app */
+
+/* Tabbar met statistieken bovenaan */
+.overviewTabs > .sapMITH {
+    padding-left: 1rem;
+}
+
+/* "Standard View"-achtige titel */
+.overviewViewTitle.sapMTitle {
+    color: var(--sapLinkColor);
+    font-size: 1.5rem;
+}
+
+/* Tabel als witte kaart op grijze achtergrond */
+.overviewTable {
     background: var(--sapGroup_ContentBackgroundColor);
+}
+
+.overviewTableToolbar.sapMTB {
+    height: 3rem;
+    border-bottom: 1px solid var(--sapList_BorderColor);
+}
+
+.overviewTableTitle.sapMTitle {
+    color: var(--sapLinkColor);
+    font-weight: normal;
+}
+
+.highlightedRow {
+    font-weight: 600;
+}
+
+/* Tabbar wordt enkel als header gebruikt: lege content-container verbergen */
+.overviewTabs .sapMITBContainer {
+    display: none;
 }

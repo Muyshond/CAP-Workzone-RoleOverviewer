@@ -5,7 +5,6 @@ import ODataModel from "sap/ui/model/odata/v4/ODataModel";
 import ResourceModel from "sap/ui/model/resource/ResourceModel";
 import TreeTable from "sap/ui/table/TreeTable";
 import Select from "sap/m/Select";
-import Input from "sap/m/Input";
 import Button from "sap/m/Button";
 
 /**
@@ -17,13 +16,18 @@ export default class overview extends Controller {
     private _aOriginalRoles: any[] = [];
     private _aOriginalCatalogs: any[] = [];
     private _bLoading: boolean = false;
+    private _sTabKey: string = "all";
 
     public onInit(): void {
+        // Leeg model zodat tellers 0 tonen i.p.v. "undefined" voor de eerste load
+        this.getView()?.setModel(new JSONModel(this._emptyData()));
+        this.getView()?.setModel(new JSONModel({ env: "dev", tab: "all", busy: false }), "ui");
+
         this.getView()?.addEventDelegate({
             onBeforeShow: () => {
                 // Even wachten na het tonen van de view zodat de OData-model/destination
                 // setup zeker klaar is voor de automatische eerste load.
-                const button = this.getView().byId("loadbutton") as Button;
+                const button = this.byId("loadbutton") as Button;
                 setTimeout(() => button.setEnabled(true), 2000);
             }
         });
@@ -46,6 +50,7 @@ export default class overview extends Controller {
         const oLoadButton = this.byId("loadbutton") as Button;
 
         this._bLoading = true;
+        (this.getView()?.getModel("ui") as JSONModel)?.setProperty("/busy", true);
         oTable?.setBusy(true);
         oLoadButton?.setEnabled(false);
         try {
@@ -78,10 +83,11 @@ export default class overview extends Controller {
             data._searchQuery = "";
             this._aOriginalRoles = JSON.parse(JSON.stringify(data.roles || []));
             this._aOriginalCatalogs = JSON.parse(JSON.stringify(data.catalogs || []));
-            // Catalogs onderaan in dezelfde boom als de rollen
+            // Boom volgens de geselecteerde tab (bij "all": catalogs onderaan, onder de rollen)
             data.roles = this._treeNodes();
 
             this.getView()?.setModel(new JSONModel(data));
+            this._applyFilter();
 
             oBinding.destroy();
 
@@ -92,6 +98,7 @@ export default class overview extends Controller {
             }
         } finally {
             this._bLoading = false;
+            (this.getView()?.getModel("ui") as JSONModel)?.setProperty("/busy", false);
             oTable?.setBusy(false);
             oLoadButton?.setEnabled(true);
         }
@@ -105,7 +112,38 @@ export default class overview extends Controller {
     public onSearch(oEvent: any): void {
         const sQuery = (oEvent.getParameter("query") || oEvent.getParameter("newValue") || "").trim();
         this._sCurrentQuery = sQuery.toLowerCase();
+        this._applyFilter();
+    }
 
+    public onTabSelect(oEvent: any): void {
+        this._sTabKey = oEvent.getParameter("key") || "all";
+        this._applyFilter();
+    }
+
+    // Reset filters: omgeving, zoekterm en tab
+    public onClear(): void {
+        (this.getView()?.getModel("ui") as JSONModel)?.setData({ env: "dev", tab: "all", busy: this._bLoading });
+        (this.byId("searchField") as any)?.setValue("");
+        this._sCurrentQuery = "";
+        this._sTabKey = "all";
+        this._applyFilter();
+    }
+
+    public formatEnvironment(sLabel: string, sEnv: string): string {
+        return `${sLabel}: ${(sEnv || "").toUpperCase()}`;
+    }
+
+    private _emptyData(): any {
+        return {
+            roles: [],
+            catalogs: [],
+            _searchQuery: "",
+            statistics: { totalRoles: 0, totalSpaces: 0, totalPages: 0, totalApps: 0, totalCatalogs: 0 }
+        };
+    }
+
+    // Past tab + zoekterm toe op de boom
+    private _applyFilter(): void {
         const oTable = this.byId("roleTree") as TreeTable;
         const oModel = this.getView()?.getModel() as JSONModel;
         if (!oTable || !oModel) return;
@@ -124,9 +162,31 @@ export default class overview extends Controller {
         }
     }
 
-    // Kopie van rollen + catalogs voor de boom (catalogs onderaan)
+    // Kopie van de nodes voor de boom, afhankelijk van de geselecteerde tab
     private _treeNodes(): any[] {
-        return JSON.parse(JSON.stringify([...this._aOriginalRoles, ...this._aOriginalCatalogs]));
+        const aRoles    = JSON.parse(JSON.stringify(this._aOriginalRoles));
+        const aCatalogs = JSON.parse(JSON.stringify(this._aOriginalCatalogs));
+        switch (this._sTabKey) {
+            case "role":    return aRoles;
+            case "catalog": return aCatalogs;
+            case "space":
+            case "page":    return this._collectByType(aRoles, this._sTabKey);
+            case "app":     return this._collectByType([...aRoles, ...aCatalogs], "app");
+            default:        return [...aRoles, ...aCatalogs]; // catalogs onderaan
+        }
+    }
+
+    // Unieke nodes (op id) van een bepaald type, met hun kinderen
+    private _collectByType(aNodes: any[], sType: string, oSeen: Map<string, any> = new Map()): any[] {
+        for (const node of aNodes) {
+            if (node.type === sType) {
+                const sKey = node.id || node.title;
+                if (!oSeen.has(sKey)) oSeen.set(sKey, node);
+            } else if (node.children?.length > 0) {
+                this._collectByType(node.children, sType, oSeen);
+            }
+        }
+        return Array.from(oSeen.values());
     }
 
 
@@ -339,12 +399,6 @@ export default class overview extends Controller {
     }
 
     public onCollapseAll(): void {
-        const oTable = this.byId("roleTree") as TreeTable;
-        const oModel = this.getView()?.getModel() as JSONModel;
-        if (!oTable || !oModel) return;
-        oModel.setProperty("/roles", this._treeNodes());
-        oModel.setProperty("/_searchQuery", "");
-        oModel.refresh(true);
-        oTable.collapseAll();
+        (this.byId("roleTree") as TreeTable)?.collapseAll();
     }
 }
